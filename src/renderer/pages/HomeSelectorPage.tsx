@@ -81,7 +81,7 @@ const HomeSelectorPage: React.FC = () => {
                     level={3}
                     style={{ color: '#075985', margin: '10px 0 0 0' }}
                   >
-                    Clientes
+                    Clientes y Graduaciones
                   </Title>
                   <Text style={{ color: '#1e293b', fontWeight: 500 }}>
                     Gestión de clientes, graduaciones y pedidos.

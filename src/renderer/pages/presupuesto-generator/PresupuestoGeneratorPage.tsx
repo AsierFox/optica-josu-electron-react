@@ -30,6 +30,7 @@ import AdminLayout from '../../layouts/AdminLayout';
 
 const { Text, Title } = Typography;
 const { Option } = Select;
+const { TextArea } = Input;
 
 const PresupuestoGeneratorPage: React.FC = () => {
   const [api, contextHolder] = notification.useNotification();
@@ -225,6 +226,21 @@ const PresupuestoGeneratorPage: React.FC = () => {
                   ]}
                 >
                   <Input placeholder="48001" size="large" />
+                </Form.Item>
+              </Col>
+            </Row>
+
+            {/* Campo Observaciones en el formulario */}
+            <Row gutter={[16, 16]}>
+              <Col xs={24}>
+                <Form.Item
+                  name="observaciones"
+                  label={<Text strong>Observaciones</Text>}
+                >
+                  <TextArea
+                    rows={3}
+                    placeholder="Notas o comentarios adicionales para el presupuesto..."
+                  />
                 </Form.Item>
               </Col>
             </Row>
@@ -653,6 +669,43 @@ const PresupuestoGeneratorPage: React.FC = () => {
                         </div>
                       </div>
                     </div>
+                  </div>
+                </div>
+              );
+            }}
+          </Form.Item>
+
+          {/* Bloque de Observaciones en el PDF (si se ha rellenado) */}
+          <Form.Item shouldUpdate noStyle>
+            {() => {
+              const observaciones = form.getFieldValue('observaciones');
+              if (!observaciones) {
+                return null;
+              }
+
+              return (
+                <div style={{ marginBottom: 25, fontSize: 13 }}>
+                  <div
+                    style={{
+                      fontSize: 11,
+                      marginBottom: 5,
+                      fontWeight: 'bold',
+                    }}
+                  >
+                    OBSERVACIONES
+                  </div>
+                  <div
+                    style={{
+                      border: '1px solid #e5e7eb',
+                      borderRadius: 6,
+                      padding: 15,
+                      backgroundColor: '#fdfdfd',
+                      color: '#555',
+                      whiteSpace: 'pre-wrap',
+                      lineHeight: '1.4',
+                    }}
+                  >
+                    {observaciones}
                   </div>
                 </div>
               );

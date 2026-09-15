@@ -28,7 +28,7 @@ const MenuSlider: React.FC = () => {
     },
     [ROUTES.CUSTOMERS_MANAGER]: {
       key: '2',
-      label: 'Clientes',
+      label: 'Clientes y Graduaciones',
     },
     [ROUTES.STOCK_MONTURAS]: {
       key: '3',
