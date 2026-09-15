@@ -2,20 +2,23 @@ import { ipcMain } from 'electron';
 import mysql from 'mysql2/promise';
 import { PRODUCT_STOCK_TYPE } from '../../renderer/app/constants';
 import CustomerModel from '../models/customer.model';
-import ExaminationModel from '../models/examination.model';
+import ExaminationModel, { EXAMINATION_CATEGORY } from '../models/examination.model';
 import ExaminationTypeModel from '../models/examinationType.model';
 import ModelParserService from '../models/modelParser.service';
 import OrderModel from '../models/order.model';
 import SaleByPeriodModel from '../models/orderByPeriod.model';
 import ProductModel from '../models/product.model';
 import ProductTypeModel from '../models/productType.model';
+import ExaminationRepository from '../repositories/examination.repository';
 import ProductRepository from '../repositories/product.repository';
 
 export const TABLE_NAME = {
   customer: 'CUSTOMER',
   examination: 'EXAMINATION',
+  examination_lente: 'EXAMINATION_LENTE',
+  examination_lentilla: 'EXAMINATION_LENTILLA',
   examination_type: 'EXAMINATION_TYPE',
-  order: '`ORDER`', // Las comillas son necesarias porque es un keyword de SQL
+  order: '`ORDER`', // Las comillas son OBLIGATORIAS porque ORDER es un keyword de SQL
   order_item: 'ORDER_ITEM',
   order_status: 'ORDER_STATUS',
   product_type: 'PRODUCT_TYPE',
@@ -145,11 +148,11 @@ export const registerMysqlIPCHandlers = () => {
     }
   });
 
-  ipcMain.handle('mysql-get-customer-examinations-by-id', async (_event, customerId: number) : Promise<ExaminationModel[]> => {
+  ipcMain.handle('mysql-get-customer-examinations-by-customer-id-and-category', async (_event, customerId: number, category: EXAMINATION_CATEGORY) : Promise<ExaminationModel[]> => {
     try {
-      const [rows] = await query(`
-        SELECT * FROM ${TABLE_NAME.examination} WHERE CUSTOMER_ID = ? ORDER BY UPDATED_AT DESC`, [customerId]);
-      return ModelParserService.parseExaminationModels(rows as any []);
+      const examinationRepository = new ExaminationRepository();
+      const [rows] = await query(examinationRepository.getQueryAllExaminationsByCategoryAndCustomerId(category), [customerId]);
+      return ModelParserService.parseExaminationModels(category, rows as any []);
     } catch (error) {
       console.error('Database query error:', error);
       throw new Error('Database query failed');

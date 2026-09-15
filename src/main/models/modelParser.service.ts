@@ -1,7 +1,10 @@
+import util from '../../renderer/utils/util';
 import ProductTypeModel from '../models/productType.model';
 import ProductRepository from '../repositories/product.repository';
 import CustomerModel from './customer.model';
-import ExaminationModel from './examination.model';
+import ExaminationModel, { EXAMINATION_CATEGORY } from './examination.model';
+import ExaminationLenteModel from './examinationLente.model';
+import ExaminationLentillaModel from './examinationLentilla.model';
 import ExaminationTypeModel from './examinationType.model';
 import OrderModel from './order.model';
 import OrderByPeriodModel from './orderByPeriod.model';
@@ -10,7 +13,6 @@ import ProductModel from './product.model';
 import ProductGenericoModel from './productGenerico.model';
 import ProductLenteLentillaModel from './productLenteLentilla.model';
 import ProductMonturaModel from './productMontura.model';
-import util from '../../renderer/utils/util'
 
 export default class ModelParserService {
 
@@ -18,8 +20,13 @@ export default class ModelParserService {
     return rows.map(row => new CustomerModel(row));
   }
 
-  static parseExaminationModels(rows: any[]): ExaminationModel[] {
-    return rows.map(row => new ExaminationModel(row));
+  static parseExaminationModels(category: EXAMINATION_CATEGORY, rows: any[]): ExaminationModel[] {
+    return rows.map(row => {
+      if (category === EXAMINATION_CATEGORY.LENTE) {
+        return new ExaminationLenteModel(row);
+      }
+      return new ExaminationLentillaModel(row);
+    });
   }
 
   static parseProductsModels(rows: any[]): ProductModel[] {

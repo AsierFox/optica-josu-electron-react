@@ -36,7 +36,7 @@ interface Props {
   onDeleteExamination: (examinationId: string) => void;
 }
 
-const ExaminationFormPage: React.FC<Props> = ({
+const CustomerExaminationForm: React.FC<Props> = ({
   examination,
   examinationTypes,
   isLastExamination,
@@ -407,4 +407,4 @@ const ExaminationFormPage: React.FC<Props> = ({
   );
 };
 
-export default ExaminationFormPage;
+export default CustomerExaminationForm;

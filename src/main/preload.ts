@@ -3,7 +3,7 @@
 import { contextBridge, ipcRenderer, IpcRendererEvent } from 'electron';
 import { PRODUCT_STOCK_TYPE } from '../renderer/app/constants';
 import CustomerModel from './models/customer.model';
-import ExaminationModel from './models/examination.model';
+import ExaminationModel, { EXAMINATION_CATEGORY } from './models/examination.model';
 import ExaminationTypeModel from './models/examinationType.model';
 import OrderModel from './models/order.model';
 import OrderByPeriodModel from './models/orderByPeriod.model';
@@ -37,7 +37,7 @@ const electronHandler = {
 
     // EXAMINATION
     getExaminationTypes: (): Promise<ExaminationTypeModel[]> => ipcRenderer.invoke('mysql-get-examination-types'),
-    getCustomerExaminationsById: (customerId: number): Promise<ExaminationModel[]> => ipcRenderer.invoke('mysql-get-customer-examinations-by-id', customerId),
+    getCustomerExaminationsByCustomerIdAndCategory: (customerId: number, category: EXAMINATION_CATEGORY): Promise<ExaminationModel[]> => ipcRenderer.invoke('mysql-get-customer-examinations-by-customer-id-and-category', customerId, category),
 
     createExamination: (examination: ExaminationModel): Promise<number> => ipcRenderer.invoke('mysql-create-examination', examination),
     updateExamination: (examination: ExaminationModel): Promise<void> => ipcRenderer.invoke('mysql-update-examination', examination),

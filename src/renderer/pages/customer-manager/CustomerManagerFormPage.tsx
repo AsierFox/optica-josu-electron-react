@@ -30,15 +30,17 @@ import dayjs from 'dayjs';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import CustomerModel from '../../../main/models/customer.model';
-import ExaminationModel from '../../../main/models/examination.model';
+import ExaminationModel, {
+  EXAMINATION_CATEGORY,
+} from '../../../main/models/examination.model';
 import ExaminationTypeModel from '../../../main/models/examinationType.model';
 import OrderModel from '../../../main/models/order.model';
 import ProductModel from '../../../main/models/product.model';
 import { NEW_ROW_ID_PREFIX, ROUTES } from '../../app/constants';
 import AdminLayout from '../../layouts/AdminLayout';
 import utils from '../../utils/util';
+import CustomerExaminationForm from '../customer-examination/CustomerExaminationForm';
 import CustomerOrderHistoryTable from './CustomerOrderHistoryTable';
-import ExaminationForm from './ExaminationForm';
 
 const CustomerManagerFormPage: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
@@ -414,8 +416,9 @@ const CustomerManagerFormPage: React.FC = () => {
     const getCustomerExaminationsById = async (customerId: number) => {
       try {
         const customerExaminationsDDBB =
-          await window.electron.ipcMysql.getCustomerExaminationsById(
+          await window.electron.ipcMysql.getCustomerExaminationsByCustomerIdAndCategory(
             customerId,
+            EXAMINATION_CATEGORY.LENTE,
           );
 
         setExaminations(customerExaminationsDDBB);
@@ -646,7 +649,7 @@ const CustomerManagerFormPage: React.FC = () => {
                         }}
                       >
                         <EyeOutlined />
-                        Historial de Graduaciones
+                        Historial Graduaciones Lentes
                       </span>
                     ),
                     children: (
@@ -671,7 +674,7 @@ const CustomerManagerFormPage: React.FC = () => {
 
                         {examinations.length > 0 ? (
                           examinations.map((examination, i) => (
-                            <ExaminationForm
+                            <CustomerExaminationForm
                               key={`examination-form-${examination.id}`}
                               examination={examination}
                               examinationTypes={examinationTypes}
@@ -696,6 +699,68 @@ const CustomerManagerFormPage: React.FC = () => {
                   },
                   {
                     key: '2',
+                    label: (
+                      <span
+                        style={{
+                          padding: '4px 12px',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '8px',
+                          fontSize: '20px',
+                          fontWeight: 600,
+                        }}
+                      >
+                        <EyeOutlined />
+                        Historial Graduaciones Lentillas
+                      </span>
+                    ),
+                    children: (
+                      <div
+                        style={{ border: '1px solid #f0f0f0', padding: '20px' }}
+                      >
+                        <div style={{ marginTop: 10, marginBottom: 20 }}>
+                          <Button
+                            type="dashed"
+                            size="large"
+                            icon={<PlusOutlined />}
+                            style={{
+                              borderColor: '#13c2c2',
+                              color: '#13c2c2',
+                              fontWeight: 500,
+                            }}
+                            onClick={handleNewExaminationForm}
+                          >
+                            Nueva Graduación
+                          </Button>
+                        </div>
+
+                        {examinations.length > 0 ? (
+                          examinations.map((examination, i) => (
+                            <CustomerExaminationForm
+                              key={`examination-form-${examination.id}`}
+                              examination={examination}
+                              examinationTypes={examinationTypes}
+                              isLastExamination={i === 0}
+                              onSaveExamination={handleSaveExaminationForm}
+                              onDeleteExamination={handleDeleteExaminationForm}
+                            />
+                          ))
+                        ) : (
+                          <p
+                            style={{
+                              color: '#8c8c8c',
+                              fontStyle: 'italic',
+                              fontSize: '18px',
+                            }}
+                          >
+                            No hay graduaciones registradas para este cliente.
+                          </p>
+                        )}
+                      </div>
+                    ),
+                  },
+                  {
+                    key: '3',
                     label: (
                       <span
                         style={{
