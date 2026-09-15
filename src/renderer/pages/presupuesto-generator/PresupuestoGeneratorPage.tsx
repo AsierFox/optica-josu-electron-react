@@ -532,10 +532,11 @@ const PresupuestoGeneratorPage: React.FC = () => {
           <div
             style={{
               borderTop: '2px solid #81C784',
-              marginTop: '22px',
-              marginBottom: '30px',
+              marginTop: '20px',
+              marginBottom: '15px',
             }}
           />
+
           {/* Datos del Cliente */}
           <Form.Item shouldUpdate noStyle>
             {() => {
@@ -556,7 +557,7 @@ const PresupuestoGeneratorPage: React.FC = () => {
                     display: 'flex',
                     gap: '20px',
                     fontSize: 13,
-                    marginBottom: 30,
+                    marginBottom: 10,
                     width: '100%',
                     alignItems: 'stretch',
                   }}
@@ -684,7 +685,7 @@ const PresupuestoGeneratorPage: React.FC = () => {
               }
 
               return (
-                <div style={{ marginBottom: 25, fontSize: 13 }}>
+                <div style={{ fontSize: 13 }}>
                   <div
                     style={{
                       fontSize: 11,
@@ -740,7 +741,7 @@ const PresupuestoGeneratorPage: React.FC = () => {
                             fontSize: 12,
                           }}
                         >
-                          Cant.
+                          Cantidad
                         </th>
                         <th
                           style={{
@@ -749,7 +750,7 @@ const PresupuestoGeneratorPage: React.FC = () => {
                             fontSize: 12,
                           }}
                         >
-                          P. Unit
+                          Precio unitario
                         </th>
                         <th
                           style={{
