@@ -33,13 +33,16 @@ import CustomerModel from '../../../main/models/customer.model';
 import ExaminationModel, {
   EXAMINATION_CATEGORY,
 } from '../../../main/models/examination.model';
+import ExaminationLenteModel from '../../../main/models/examinationLente.model';
+import ExaminationLentillaModel from '../../../main/models/examinationLentilla.model';
 import ExaminationTypeModel from '../../../main/models/examinationType.model';
 import OrderModel from '../../../main/models/order.model';
 import ProductModel from '../../../main/models/product.model';
 import { NEW_ROW_ID_PREFIX, ROUTES } from '../../app/constants';
 import AdminLayout from '../../layouts/AdminLayout';
 import utils from '../../utils/util';
-import CustomerExaminationForm from '../customer-examination/CustomerExaminationForm';
+import CustomerExaminationLenteForm from '../customer-examination/CustomerExaminationLenteForm';
+import CustomerExaminationLentillaForm from '../customer-examination/CustomerExaminationLentillaForm';
 import CustomerOrderHistoryTable from './CustomerOrderHistoryTable';
 
 const CustomerManagerFormPage: React.FC = () => {
@@ -50,7 +53,12 @@ const CustomerManagerFormPage: React.FC = () => {
   const [isNewCustomer, setIsNewCustomer] = useState<boolean>(false);
   const [customer, setCustomer] = useState<CustomerModel | null>(null);
 
-  const [examinations, setExaminations] = useState<ExaminationModel[]>([]);
+  const [examinationsLente, setExaminationsLente] = useState<
+    ExaminationLenteModel[]
+  >([]);
+  const [examinationsLentilla, setExaminationsLentilla] = useState<
+    ExaminationLentillaModel[]
+  >([]);
   const [examinationTypes, setExaminationTypes] = useState<
     ExaminationTypeModel[]
   >([]);
@@ -69,15 +77,34 @@ const CustomerManagerFormPage: React.FC = () => {
   const [customerForm] = Form.useForm();
   const [purchaseForm] = Form.useForm();
 
-  const getExaminationTypesAndProductsForSale = useCallback(
+  const getExaminationTypes = useCallback(
     async (productId?: number) => {
       try {
         const examinationTypesDDBB =
           await window.electron.ipcMysql.getExaminationTypes();
+
+        setExaminationTypes(examinationTypesDDBB);
+      } catch (error: any) {
+        api.error({
+          message: 'Error',
+          description: '¡No se pudo obtener los tipos de examen!',
+        });
+        setErrorMessage(
+          `No se pudo obtener los tipos de examen! ${error?.message || error}`,
+        );
+      } finally {
+        setLoading(false);
+      }
+    },
+    [api],
+  );
+
+  const getProductsForSale = useCallback(
+    async (productId?: number) => {
+      try {
         const allProductsForSaleDDBB =
           await window.electron.ipcMysql.getAllProductsForSale(productId);
 
-        setExaminationTypes(examinationTypesDDBB);
         setAllProductsForSale(allProductsForSaleDDBB);
       } catch (error: any) {
         api.error({
@@ -101,7 +128,8 @@ const CustomerManagerFormPage: React.FC = () => {
       // Actualizamos la lista de tipos y los productos en venta.
       // Porque se puede crear una venta y ese producto ya no está disponible,
       // o borrar una venta y ese producto ya vuelve a estar disponible.
-      await getExaminationTypesAndProductsForSale(Number(sale?.productId));
+      await getExaminationTypes(Number(sale?.productId));
+      await getProductsForSale(Number(sale?.productId));
 
       purchaseForm.resetFields();
 
@@ -165,7 +193,10 @@ const CustomerManagerFormPage: React.FC = () => {
     }
   };
 
-  const handleSaveExaminationForm = async (examination: ExaminationModel) => {
+  const handleSaveExaminationForm = async (
+    category: EXAMINATION_CATEGORY,
+    examination: ExaminationModel,
+  ) => {
     setLoading(true);
     try {
       const isNewExamination = examination.id
@@ -178,7 +209,10 @@ const CustomerManagerFormPage: React.FC = () => {
 
       if (isNewExamination) {
         const newExaminationId =
-          await window.electron.ipcMysql.createExamination(examination);
+          await window.electron.ipcMysql.createExaminationByCategory(
+            examination,
+            category,
+          );
 
         examinationToSave = {
           ...examination,
@@ -186,14 +220,25 @@ const CustomerManagerFormPage: React.FC = () => {
           id: newExaminationId.toString(),
         };
       } else {
-        await window.electron.ipcMysql.updateExamination(examination);
+        await window.electron.ipcMysql.updateExaminationByCategory(
+          examination,
+          category,
+        );
       }
 
-      setExaminations((prevExaminations) =>
-        prevExaminations.map((prevExamination) =>
-          prevExamination.id === oldId ? examinationToSave : prevExamination,
-        ),
-      );
+      if (category === EXAMINATION_CATEGORY.LENTE) {
+        setExaminationsLente((prevExaminations) =>
+          prevExaminations.map((prevExamination) =>
+            prevExamination.id === oldId ? examinationToSave : prevExamination,
+          ),
+        );
+      } else if (category === EXAMINATION_CATEGORY.LENTILLA) {
+        setExaminationsLentilla((prevExaminations) =>
+          prevExaminations.map((prevExamination) =>
+            prevExamination.id === oldId ? examinationToSave : prevExamination,
+          ),
+        );
+      }
 
       api.success({
         message: isNewExamination
@@ -214,27 +259,50 @@ const CustomerManagerFormPage: React.FC = () => {
     }
   };
 
-  const handleDeleteExaminationForm = async (examinationId: string) => {
+  const handleDeleteExaminationForm = async (
+    category: EXAMINATION_CATEGORY,
+    examinationId: string,
+  ) => {
     // 1.- Si no está en BBDD, simplemente la eliminamos del estado local
     if (examinationId.toString().startsWith(NEW_ROW_ID_PREFIX)) {
-      setExaminations((prevExaminations) =>
-        prevExaminations.filter(
-          (examination) => examination.id !== examinationId,
-        ),
-      );
+      if (category === EXAMINATION_CATEGORY.LENTE) {
+        setExaminationsLente((prevExaminations) =>
+          prevExaminations.filter(
+            (examination) => examination.id !== examinationId,
+          ),
+        );
+      } else if (category === EXAMINATION_CATEGORY.LENTILLA) {
+        setExaminationsLentilla((prevExaminations) =>
+          prevExaminations.filter(
+            (examination) => examination.id !== examinationId,
+          ),
+        );
+      }
       return;
     }
 
     // 2.- Si la graduación está en BBDD, la eliminamos
     try {
       setLoading(true);
-      await window.electron.ipcMysql.deleteExamination(Number(examinationId));
 
-      setExaminations((prevExaminations) =>
-        prevExaminations.filter(
-          (examination) => examination.id !== examinationId,
-        ),
+      await window.electron.ipcMysql.deleteExaminationByCategory(
+        Number(examinationId),
+        category,
       );
+
+      if (category === EXAMINATION_CATEGORY.LENTE) {
+        setExaminationsLente((prevExaminations) =>
+          prevExaminations.filter(
+            (examination) => examination.id !== examinationId,
+          ),
+        );
+      } else if (category === EXAMINATION_CATEGORY.LENTILLA) {
+        setExaminationsLentilla((prevExaminations) =>
+          prevExaminations.filter(
+            (examination) => examination.id !== examinationId,
+          ),
+        );
+      }
 
       api.success({
         message: '¡Graduación Eliminada!',
@@ -250,7 +318,7 @@ const CustomerManagerFormPage: React.FC = () => {
     }
   };
 
-  const handleNewExaminationForm = () => {
+  const handleNewExaminationForm = (category: EXAMINATION_CATEGORY) => {
     if (!customer) {
       api.error({
         message: 'Error',
@@ -261,7 +329,11 @@ const CustomerManagerFormPage: React.FC = () => {
 
     setLoading(true);
 
-    const isNewExaminationAlreadyAdded = examinations.some((examination) =>
+    const isNewExaminationAlreadyAdded = (
+      category === EXAMINATION_CATEGORY.LENTE
+        ? examinationsLente
+        : examinationsLentilla
+    ).some((examination) =>
       examination.id.toString().startsWith(NEW_ROW_ID_PREFIX),
     );
 
@@ -275,14 +347,25 @@ const CustomerManagerFormPage: React.FC = () => {
       return;
     }
 
-    setExaminations([
-      {
-        id: NEW_ROW_ID_PREFIX + Date.now(),
-        customerId: parseInt(customer.id, 10),
-        examinationTypeId: 1, // Por defecto, asignamos Óptica Josu
-      } as ExaminationModel,
-      ...examinations,
-    ]);
+    if (category === EXAMINATION_CATEGORY.LENTE) {
+      setExaminationsLente([
+        {
+          id: NEW_ROW_ID_PREFIX + Date.now(),
+          customerId: parseInt(customer.id, 10),
+          examinationTypeId: 1, // Por defecto, asignamos Óptica Josu
+        } as ExaminationLenteModel,
+        ...examinationsLente,
+      ]);
+    } else if (category === EXAMINATION_CATEGORY.LENTILLA) {
+      setExaminationsLentilla([
+        {
+          id: NEW_ROW_ID_PREFIX + Date.now(),
+          customerId: parseInt(customer.id, 10),
+          examinationTypeId: 1, // Por defecto, asignamos Óptica Josu
+        } as ExaminationLentillaModel,
+        ...examinationsLentilla,
+      ]);
+    }
 
     setLoading(false);
   };
@@ -413,15 +496,26 @@ const CustomerManagerFormPage: React.FC = () => {
       }
     };
 
-    const getCustomerExaminationsById = async (customerId: number) => {
+    const getCustomerExaminationsByIdAndCategory = async (
+      customerId: number,
+      category: EXAMINATION_CATEGORY,
+    ) => {
       try {
         const customerExaminationsDDBB =
           await window.electron.ipcMysql.getCustomerExaminationsByCustomerIdAndCategory(
             customerId,
-            EXAMINATION_CATEGORY.LENTE,
+            category,
           );
 
-        setExaminations(customerExaminationsDDBB);
+        if (category === EXAMINATION_CATEGORY.LENTE) {
+          setExaminationsLente(
+            customerExaminationsDDBB as ExaminationLenteModel[],
+          );
+        } else if (category === EXAMINATION_CATEGORY.LENTILLA) {
+          setExaminationsLentilla(
+            customerExaminationsDDBB as ExaminationLentillaModel[],
+          );
+        }
       } catch (error: any) {
         api.error({
           message: 'Error',
@@ -467,23 +561,25 @@ const CustomerManagerFormPage: React.FC = () => {
       // Cliente existente, cargamos sus datos y sus graduaciones
       const customerIdAsNumber = Number(customerIdParam);
       getCustomer(customerIdAsNumber);
-      getCustomerExaminationsById(customerIdAsNumber);
+      getCustomerExaminationsByIdAndCategory(
+        customerIdAsNumber,
+        EXAMINATION_CATEGORY.LENTE,
+      );
+      getCustomerExaminationsByIdAndCategory(
+        customerIdAsNumber,
+        EXAMINATION_CATEGORY.LENTILLA,
+      );
       getCustomerOrdersById(customerIdAsNumber);
-      getExaminationTypesAndProductsForSale();
     } else {
       // Nuevo cliente, inicializamos el formulario vacío
       setIsNewCustomer(true);
       setCustomer({ id: NEW_ROW_ID_PREFIX + Date.now() } as CustomerModel);
-      getExaminationTypesAndProductsForSale();
     }
 
+    getExaminationTypes();
+
     setLoading(false);
-  }, [
-    api,
-    customerIdParam,
-    customerForm,
-    getExaminationTypesAndProductsForSale,
-  ]);
+  }, [api, customerIdParam, customerForm, getExaminationTypes]);
 
   return (
     <AdminLayout>
@@ -666,16 +762,20 @@ const CustomerManagerFormPage: React.FC = () => {
                               color: '#13c2c2',
                               fontWeight: 500,
                             }}
-                            onClick={handleNewExaminationForm}
+                            onClick={() =>
+                              handleNewExaminationForm(
+                                EXAMINATION_CATEGORY.LENTE,
+                              )
+                            }
                           >
-                            Nueva Graduación
+                            Nueva Graduación Lente
                           </Button>
                         </div>
 
-                        {examinations.length > 0 ? (
-                          examinations.map((examination, i) => (
-                            <CustomerExaminationForm
-                              key={`examination-form-${examination.id}`}
+                        {examinationsLente.length > 0 ? (
+                          examinationsLente.map((examination, i) => (
+                            <CustomerExaminationLenteForm
+                              key={`examination-lente-form-${examination.id}`}
                               examination={examination}
                               examinationTypes={examinationTypes}
                               isLastExamination={i === 0}
@@ -728,16 +828,20 @@ const CustomerManagerFormPage: React.FC = () => {
                               color: '#13c2c2',
                               fontWeight: 500,
                             }}
-                            onClick={handleNewExaminationForm}
+                            onClick={() =>
+                              handleNewExaminationForm(
+                                EXAMINATION_CATEGORY.LENTILLA,
+                              )
+                            }
                           >
-                            Nueva Graduación
+                            Nueva Graduación Lentilla
                           </Button>
                         </div>
 
-                        {examinations.length > 0 ? (
-                          examinations.map((examination, i) => (
-                            <CustomerExaminationForm
-                              key={`examination-form-${examination.id}`}
+                        {examinationsLentilla.length > 0 ? (
+                          examinationsLentilla.map((examination, i) => (
+                            <CustomerExaminationLentillaForm
+                              key={`examination-lentilla-form-${examination.id}`}
                               examination={examination}
                               examinationTypes={examinationTypes}
                               isLastExamination={i === 0}

@@ -19,7 +19,7 @@ import {
   Row,
   Space,
   Tag,
-  Typography
+  Typography,
 } from 'antd';
 import dayjs from 'dayjs';
 import React, { useCallback, useEffect, useState } from 'react';

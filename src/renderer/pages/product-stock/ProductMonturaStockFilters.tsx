@@ -65,6 +65,11 @@ const ProductMonturaStockFilters: React.FC<Props> = ({
       targetKey: 'calibrePuente',
       value: '',
     },
+    notesInput: {
+      type: 'SINGLE',
+      targetKey: 'notes',
+      value: '',
+    },
     proveedorCollapse: {
       type: 'MULTIPLE',
       targetKey: 'proveedor',

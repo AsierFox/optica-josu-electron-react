@@ -86,7 +86,6 @@ export default class ProductRepository extends BaseRepository {
           product.modelo ?? null,
           product.color ?? null,
           product.calibrePuente ?? null,
-          productId,
         ];
       case PRODUCT_STOCK_TYPE.LENTE_LENTILLA:
         return [
@@ -98,7 +97,6 @@ export default class ProductRepository extends BaseRepository {
           product.oiAdicion ?? null,
           product.odPrisma ?? null,
           product.oiPrisma ?? null,
-          productId,
         ];
       case PRODUCT_STOCK_TYPE.GENERICO:
       default:
@@ -136,10 +134,10 @@ export default class ProductRepository extends BaseRepository {
   }
 
   getProductUpdateQuery(type: PRODUCT_STOCK_TYPE) {
-    let insertQuery = 'UPDATE ';
+    let updateQuery = 'UPDATE ';
     switch (type) {
       case PRODUCT_STOCK_TYPE.MONTURA:
-        insertQuery += `${TABLE_NAME.product_montura}
+        updateQuery += `${TABLE_NAME.product_montura}
           SET
             PRODUCT_ID = ?,
             PROVEEDOR = ?,
@@ -151,7 +149,7 @@ export default class ProductRepository extends BaseRepository {
           WHERE PRODUCT_ID = ?`;
         break;
       case PRODUCT_STOCK_TYPE.LENTE_LENTILLA:
-        insertQuery += `${TABLE_NAME.product_lente_lentilla}
+        updateQuery += `${TABLE_NAME.product_lente_lentilla}
           SET
             PRODUCT_ID = ?,
             NUMERO_PEDIDO = ?,
@@ -166,14 +164,14 @@ export default class ProductRepository extends BaseRepository {
       case PRODUCT_STOCK_TYPE.GENERICO:
       default:
         // Productos Genéricos
-        insertQuery += `${TABLE_NAME.product_generico}
+        updateQuery += `${TABLE_NAME.product_generico}
           SET
             PRODUCT_ID = ?,
             DESCRIPTION = ?
           WHERE PRODUCT_ID = ?`;
       break;
     }
-    return insertQuery;
+    return updateQuery;
   }
 
 }

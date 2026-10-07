@@ -244,39 +244,33 @@ export const registerMysqlIPCHandlers = () => {
     }
   });
 
-  ipcMain.handle('mysql-create-examination', async (_event, examination: ExaminationModel): Promise<number> => {
+  ipcMain.handle('mysql-create-examination', async (_event, examination: ExaminationModel, category: EXAMINATION_CATEGORY): Promise<number> => {
     try {
-      const params = [
-        examination.customerId,
-        examination.examinationTypeId,
-        examination.odEsfera ?? null,
-        examination.odCilindro ?? null,
-        examination.odEje ?? null,
-        examination.odADD ?? null,
-        examination.odAV ?? null,
-        examination.odVP ?? null,
-        examination.odVL ?? null,
-        examination.odQueratometria ?? null,
-        examination.oiEsfera ?? null,
-        examination.oiCilindro ?? null,
-        examination.oiEje ?? null,
-        examination.oiADD ?? null,
-        examination.oiAV ?? null,
-        examination.oiVP ?? null,
-        examination.oiVL ?? null,
-        examination.oiQueratometria ?? null,
-        examination.dipCerca ?? null,
-        examination.dipLejos ?? null,
-        examination.observaciones ?? null,
-        examination.examinationDate ?? null,
-      ];
+      return await transaction(async (connection) => {
+        const examinationRepository = new ExaminationRepository();
 
-      const [result] = await query(`INSERT INTO ${TABLE_NAME.examination}
-        (CUSTOMER_ID, EXAMINATION_TYPE_ID, OD_ESFERA, OD_CILINDRO, OD_EJE, OD_ADD, OD_AV, OD_VP, OD_VL, OD_QUERATOMETRIA,
-        OI_ESFERA, OI_CILINDRO, OI_EJE, OI_ADD, OI_AV, OI_VP, OI_VL, OI_QUERATOMETRIA, DIP_CERCA, DIP_LEJOS, OBSERVACIONES, EXAMINATION_DATE)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, params);
-      // @ts-ignore - MySQL insert result contains insertId
-      return result.insertId;
+        // 1. Insertamos los datos en examination
+        const productParams = [
+          examination.customerId,
+          examination.examinationTypeId ?? null,
+          examination.observaciones ?? null,
+          examination.examinationDate ?? null,
+        ];
+
+        const [examinationResult] = await connection.execute(`INSERT INTO ${TABLE_NAME.examination}
+          (CUSTOMER_ID, EXAMINATION_TYPE_ID, OBSERVACIONES, EXAMINATION_DATE)
+          VALUES (?, ?, ?, ?)`, productParams);
+
+        // @ts-ignore - MySQL insert result contains insertId
+        const examinationId = examinationResult.insertId;
+
+        const specificExaminationParams = examinationRepository.getExaminationParamsByCategory(category, examinationId, examination);
+
+        await connection.execute(examinationRepository.getExaminationInsertQuery(category), specificExaminationParams);
+
+        // @ts-ignore - MySQL insert result contains insertId
+        return examinationId;
+      });
     } catch (error) {
       console.error('Database query error:', error);
       throw new Error('Database query failed');
@@ -380,63 +374,35 @@ export const registerMysqlIPCHandlers = () => {
     }
   });
 
-  ipcMain.handle('mysql-update-examination', async (_event, examination: ExaminationModel) : Promise<void> => {
+  ipcMain.handle('mysql-update-examination', async (_event, examination: ExaminationModel, category: EXAMINATION_CATEGORY) : Promise<void> => {
     try {
-      const sql = `UPDATE ${TABLE_NAME.examination}
-        SET
-          CUSTOMER_ID = ?,
-          EXAMINATION_TYPE_ID = ?,
-          OD_ESFERA = ?,
-          OD_CILINDRO = ?,
-          OD_EJE = ?,
-          OD_ADD = ?,
-          OD_AV = ?,
-          OD_VP = ?,
-          OD_VL = ?,
-          OD_QUERATOMETRIA = ?,
-          OI_ESFERA = ?,
-          OI_CILINDRO = ?,
-          OI_EJE = ?,
-          OI_ADD = ?,
-          OI_AV = ?,
-          OI_VP = ?,
-          OI_VL = ?,
-          OI_QUERATOMETRIA = ?,
-          DIP_CERCA = ?,
-          DIP_LEJOS = ?,
-          OBSERVACIONES = ?,
-          EXAMINATION_DATE = ?
-        WHERE ID = ?`;
+      return await transaction(async (connection) => {
+        const examinationRepository = new ExaminationRepository();
 
-      const values = [
-        examination.customerId ?? null,
-        examination.examinationTypeId ?? null,
-        examination.odEsfera ?? null,
-        examination.odCilindro ?? null,
-        examination.odEje ?? null,
-        examination.odADD ?? null,
-        examination.odAV ?? null,
-        examination.odVP ?? null,
-        examination.odVL ?? null,
-        examination.odQueratometria ?? null,
-        examination.oiEsfera ?? null,
-        examination.oiCilindro ?? null,
-        examination.oiEje ?? null,
-        examination.oiADD ?? null,
-        examination.oiAV ?? null,
-        examination.oiVP ?? null,
-        examination.oiVL ?? null,
-        examination.oiQueratometria ?? null,
-        examination.dipCerca ?? null,
-        examination.dipLejos ?? null,
-        examination.observaciones ?? null,
-        examination.examinationDate ?? null,
-        examination.id
-      ];
+        // 1. Actualizamos los datos en examination
+        const examinationParams = [
+          examination.customerId,
+          examination.examinationTypeId ?? null,
+          examination.observaciones ?? null,
+          examination.examinationDate ?? null,
+          examination.id
+        ];
 
-      const [rows] = await query(sql, values);
-      // @ts-ignore - MySQL insert result contains insertId
-      return rows;
+        const examinationSql = `UPDATE ${TABLE_NAME.examination}
+          SET
+            CUSTOMER_ID = ?,
+            EXAMINATION_TYPE_ID = ?,
+            OBSERVACIONES = ?,
+            EXAMINATION_DATE = ?
+          WHERE ID = ?`;
+
+        await connection.execute(examinationSql, examinationParams);
+
+        const specificExaminationParams = examinationRepository.getExaminationParamsByCategory(category, examination.id, examination)
+          .concat(examination.id); // Agregamos el examinationId al final de los parámetros para la cláusula WHERE
+
+        await connection.execute(examinationRepository.getExaminationUpdateQuery(category), specificExaminationParams);
+      });
     } catch (error) {
       console.error('Database query error:', error);
       throw new Error('Database query failed');
@@ -469,7 +435,8 @@ export const registerMysqlIPCHandlers = () => {
 
         await connection.execute(productSql, productParams);
 
-        const specificProductParams = productRepository.getProductParamsByType(type, product.id, product);
+        const specificProductParams = productRepository.getProductParamsByType(type, product.id, product)
+          .concat(product.id); // Agregamos el productId al final de los parámetros para la cláusula WHERE
 
         await connection.execute(productRepository.getProductUpdateQuery(type), specificProductParams);
       });
@@ -504,11 +471,20 @@ export const registerMysqlIPCHandlers = () => {
     }
   });
 
-  ipcMain.handle('mysql-delete-examination', async (_event, examinationId: number) : Promise<void> => {
+  ipcMain.handle('mysql-delete-examination', async (_event, examinationId: number, category: EXAMINATION_CATEGORY) : Promise<void> => {
     try {
-      const [rows] = await query(`DELETE FROM ${TABLE_NAME.examination} WHERE ID = ${examinationId}`);
-      // @ts-ignore - MySQL delete result contains affectedRows
-      return rows;
+      return await transaction(async (connection) => {
+        const examinationRepository = new ExaminationRepository();
+
+        const specificExaminationTable = examinationRepository.getQueryExaminationTableByCategory(category);
+        const specificExaminationSql = `DELETE FROM ${specificExaminationTable} WHERE EXAMINATION_ID = ?`;
+
+        await connection.execute(specificExaminationSql, [ examinationId ]);
+
+        const productSql = `DELETE FROM ${TABLE_NAME.examination} WHERE ID = ?`;
+
+        await connection.execute(productSql, [ examinationId ]);
+      });
     } catch (error) {
       console.error('Database query error:', error);
       throw new Error('Database query failed');

@@ -22,21 +22,30 @@ import {
 } from 'antd';
 import dayjs from 'dayjs';
 import React, { useEffect, useState } from 'react';
-import ExaminationModel from '../../../main/models/examination.model';
+import ExaminationModel, {
+  EXAMINATION_CATEGORY,
+} from '../../../main/models/examination.model';
+import ExaminationLenteModel from '../../../main/models/examinationLente.model';
 import ExaminationTypeModel from '../../../main/models/examinationType.model';
 import { NEW_ROW_ID_PREFIX } from '../../app/constants';
 
 const { Title, Text } = Typography;
 
 interface Props {
-  examination: ExaminationModel;
+  examination: ExaminationLenteModel;
   examinationTypes: ExaminationTypeModel[];
   isLastExamination: boolean;
-  onSaveExamination: (examination: ExaminationModel) => void;
-  onDeleteExamination: (examinationId: string) => void;
+  onSaveExamination: (
+    category: EXAMINATION_CATEGORY,
+    examination: ExaminationModel,
+  ) => void;
+  onDeleteExamination: (
+    category: EXAMINATION_CATEGORY,
+    examinationId: string,
+  ) => void;
 }
 
-const CustomerExaminationForm: React.FC<Props> = ({
+const CustomerExaminationLenteForm: React.FC<Props> = ({
   examination,
   examinationTypes,
   isLastExamination,
@@ -69,7 +78,7 @@ const CustomerExaminationForm: React.FC<Props> = ({
       examinationDate: values.examinationDate?.format('YYYY-MM-DD'),
     };
 
-    onSaveExamination(updatedExamination);
+    onSaveExamination(EXAMINATION_CATEGORY.LENTE, updatedExamination);
   };
 
   useEffect(() => {
@@ -366,7 +375,12 @@ const CustomerExaminationForm: React.FC<Props> = ({
                   okButtonProps={{ danger: true }}
                   okText="Sí, cancelar"
                   cancelText="No"
-                  onConfirm={() => onDeleteExamination(examination.id)}
+                  onConfirm={() =>
+                    onDeleteExamination(
+                      EXAMINATION_CATEGORY.LENTE,
+                      examination.id,
+                    )
+                  }
                 >
                   <Button
                     type="default"
@@ -385,7 +399,12 @@ const CustomerExaminationForm: React.FC<Props> = ({
                   okText="Sí, eliminar"
                   cancelText="No"
                   okButtonProps={{ danger: true }}
-                  onConfirm={() => onDeleteExamination(examination.id)}
+                  onConfirm={() =>
+                    onDeleteExamination(
+                      EXAMINATION_CATEGORY.LENTE,
+                      examination.id,
+                    )
+                  }
                 >
                   <Button
                     danger
@@ -407,4 +426,4 @@ const CustomerExaminationForm: React.FC<Props> = ({
   );
 };
 
-export default CustomerExaminationForm;
+export default CustomerExaminationLenteForm;

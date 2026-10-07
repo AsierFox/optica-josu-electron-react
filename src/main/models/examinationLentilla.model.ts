@@ -1,4 +1,4 @@
-import ExaminationModel from "./examination.model";
+import ExaminationModel, { EXAMINATION_CATEGORY } from "./examination.model";
 
 export default class ExaminationLentillaModel extends ExaminationModel {
   examinationId!: string;

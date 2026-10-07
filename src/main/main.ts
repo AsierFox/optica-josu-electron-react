@@ -1,8 +1,8 @@
 /* eslint global-require: off, no-console: off, promise/always-return: off */
 
 /**
- * This module executes inside of electron's main process. You can start
- * electron renderer process from here and communicate with the other processes
+ * This module executes inside of Electron's main process. You can start
+ * Electron renderer process from here and communicate with the other processes
  * through IPC.
  *
  * When running `npm run build` or `npm run build:main`, this file is compiled to
@@ -16,6 +16,17 @@ import MenuBuilder from './menu';
 import { resolveHtmlPath } from './util';
 import { registerGenericIPCHandlers } from './ipcHandlers/generic';
 import { registerMysqlIPCHandlers } from './ipcHandlers/mysql';
+
+// Guardar errores del proceso principal
+log.transports.file.level = 'info';
+
+process.on('uncaughtException', (error) => {
+  log.error('UNCAUGHT EXCEPTION:', error);
+});
+
+process.on('unhandledRejection', (reason) => {
+  log.error('UNHANDLED REJECTION:', reason);
+});
 
 class AppUpdater {
   constructor() {
@@ -94,6 +105,23 @@ const createWindow = async () => {
     },
   });
 
+  // Detectar errores/crash de React
+  mainWindow.webContents.on('render-process-gone', (_event, details) => {
+    log.error('RENDERER PROCESS GONE:', details);
+  });
+
+  // Guardar console.error / console.warn de React
+  mainWindow.webContents.on(
+    'console-message',
+    (_event, level, message, line, sourceId) => {
+      if (level >= 2) {
+        log.error(
+          `[Renderer] ${message} (${sourceId}:${line})`,
+        );
+      }
+    },
+  );
+
   mainWindow.loadURL(resolveHtmlPath('index.html'));
 
   mainWindow.on('ready-to-show', () => {
@@ -149,4 +177,7 @@ app
       if (mainWindow === null) createWindow();
     });
   })
-  .catch(console.log);
+  // Guardar errores de inicialización
+  .catch((error) => {
+    log.error('APP INITIALIZATION ERROR:', error);
+  });

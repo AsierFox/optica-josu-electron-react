@@ -39,9 +39,9 @@ const electronHandler = {
     getExaminationTypes: (): Promise<ExaminationTypeModel[]> => ipcRenderer.invoke('mysql-get-examination-types'),
     getCustomerExaminationsByCustomerIdAndCategory: (customerId: number, category: EXAMINATION_CATEGORY): Promise<ExaminationModel[]> => ipcRenderer.invoke('mysql-get-customer-examinations-by-customer-id-and-category', customerId, category),
 
-    createExamination: (examination: ExaminationModel): Promise<number> => ipcRenderer.invoke('mysql-create-examination', examination),
-    updateExamination: (examination: ExaminationModel): Promise<void> => ipcRenderer.invoke('mysql-update-examination', examination),
-    deleteExamination: (examinationId: number): Promise<void> => ipcRenderer.invoke('mysql-delete-examination', examinationId),
+    createExaminationByCategory: (examination: ExaminationModel, category: EXAMINATION_CATEGORY): Promise<number> => ipcRenderer.invoke('mysql-create-examination', examination, category),
+    updateExaminationByCategory: (examination: ExaminationModel, category: EXAMINATION_CATEGORY): Promise<void> => ipcRenderer.invoke('mysql-update-examination', examination, category),
+    deleteExaminationByCategory: (examinationId: number, category: EXAMINATION_CATEGORY): Promise<void> => ipcRenderer.invoke('mysql-delete-examination', examinationId, category),
 
     // ORDER
     getOrdersWithItemsByCustomerId: (customerId: number): Promise<OrderModel[]> => ipcRenderer.invoke('mysql-get-orders-with-items-by-customer-id', customerId),
