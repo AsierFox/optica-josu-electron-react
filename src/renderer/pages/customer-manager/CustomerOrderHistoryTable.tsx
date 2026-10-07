@@ -3,7 +3,8 @@ import { Button, Popconfirm, Space, Table, TableColumnsType } from 'antd';
 import dayjs from 'dayjs';
 import React from 'react';
 import OrderModel from '../../../main/models/order.model';
-import utils from '../../utils/util';
+import util from '../../utils/util';
+import { GET_PRODUCT_DESCRIPTION_BY_STOCK_TYPE } from '../../../main/models/product.model';
 
 interface Props {
   orders: OrderModel[];
@@ -29,6 +30,12 @@ const CustomerOrderHistoryTable: React.FC<Props> = ({
       render: (_, record) => record.orderItems?.[0]?.product?.type,
     },
     {
+      title: 'Descripción del Producto',
+      key: 'description',
+      render: (_, record) =>
+        GET_PRODUCT_DESCRIPTION_BY_STOCK_TYPE(record.orderItems?.[0]?.product),
+    },
+    {
       title: 'Fecha de Venta',
       dataIndex: 'fechaVenta',
       key: 'fechaVenta',
@@ -36,14 +43,24 @@ const CustomerOrderHistoryTable: React.FC<Props> = ({
         dayjs(a.fechaVenta).unix() - dayjs(b.fechaVenta).unix(),
       render: (value: string) =>
         // @ts-ignore
-        value ? utils.formatDateToYYYYMMDD(value) : null,
+        value ? util.formatDateToYYYYMMDD(value) : null,
     },
     {
       title: 'Precio Venta',
       key: 'precioVenta',
       sorter: (a: OrderModel, b: OrderModel) =>
         (a.product?.precioVenta ?? 0) - (b.product?.precioVenta ?? 0),
-      render: (_, record) => record.orderItems?.[0]?.product?.precioVenta,
+      render: (_, record) =>
+        record.orderItems?.[0]?.product?.precioVenta
+          ? `${util.priceInputFormatter(record.orderItems?.[0]?.product?.precioVenta)} €`
+          : null,
+    },
+    {
+      title: 'Cantidad',
+      key: 'cantidad',
+      sorter: (a: OrderModel, b: OrderModel) =>
+        (a.orderItems?.[0]?.cantidad ?? 0) - (b.orderItems?.[0]?.cantidad ?? 0),
+      render: (_, record) => record.orderItems?.[0]?.cantidad,
     },
     {
       title: 'Operaciones',
@@ -60,14 +77,14 @@ const CustomerOrderHistoryTable: React.FC<Props> = ({
             Editar
           </Button>
           <Popconfirm
-            title="¿Desea eliminar la venta?"
+            title="¿Desea eliminar el producto del pedido?"
             okText="Sí, eliminar"
             cancelText="No"
             okButtonProps={{ danger: true }}
             onConfirm={() => onDelete(record)}
           >
             <Button danger size="small" icon={<DeleteOutlined />}>
-              Eliminar
+              Eliminar producto del pedido
             </Button>
           </Popconfirm>
         </Space>

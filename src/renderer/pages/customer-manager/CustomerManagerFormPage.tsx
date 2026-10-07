@@ -896,7 +896,7 @@ const CustomerManagerFormPage: React.FC = () => {
                             }}
                             onClick={() => openSaleModalOpen()}
                           >
-                            Nueva Venta
+                            Nuevo Pedido
                           </Button>
 
                           <Modal
@@ -913,7 +913,7 @@ const CustomerManagerFormPage: React.FC = () => {
                               },
                             }}
                           >
-                            <p>Introduce los datos de la nueva venta.</p>
+                            <p>Introduce los datos del nuevo pedido.</p>
                             <Form
                               form={purchaseForm}
                               layout="vertical"

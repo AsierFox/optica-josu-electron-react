@@ -4,12 +4,6 @@ export const DATE_FORMATS = {
   YYYY_MM_DD: 'YYYY-MM-DD',
 };
 
-export enum PRODUCT_STOCK_TYPE {
-  GENERICO = 1,
-  MONTURA = 2,
-  LENTE_LENTILLA = 3,
-};
-
 export const ROUTES = {
   HOME: '/',
   STOCK_MONTURAS: '/stock-monturas',

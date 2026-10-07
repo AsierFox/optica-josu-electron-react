@@ -1,9 +1,9 @@
 import dayjs, { Dayjs } from 'dayjs';
-import ProductModel from '../../main/models/product.model';
+import ProductModel, { PRODUCT_STOCK_TYPE } from '../../main/models/product.model';
 import ProductGenericoModel from '../../main/models/productGenerico.model';
 import ProductLenteLentillaModel from '../../main/models/productLenteLentilla.model';
 import ProductMonturaModel from '../../main/models/productMontura.model';
-import { DATE_FORMATS, NEW_ROW_ID_PREFIX, PRODUCT_STOCK_TYPE } from '../app/constants';
+import { DATE_FORMATS, NEW_ROW_ID_PREFIX } from '../app/constants';
 
 const uniq = <T,>(a: T[]): T[] => [...new Set(a)];
 

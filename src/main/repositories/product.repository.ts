@@ -1,6 +1,5 @@
-import { PRODUCT_STOCK_TYPE } from '../../renderer/app/constants';
 import { TABLE_NAME } from '../ipcHandlers/mysql';
-import ProductModel from '../models/product.model';
+import ProductModel, { PRODUCT_STOCK_TYPE } from '../models/product.model';
 import BaseRepository from './base.repository';
 
 export default class ProductRepository extends BaseRepository {

@@ -1,13 +1,12 @@
 import { ipcMain } from 'electron';
 import mysql from 'mysql2/promise';
-import { PRODUCT_STOCK_TYPE } from '../../renderer/app/constants';
 import CustomerModel from '../models/customer.model';
 import ExaminationModel, { EXAMINATION_CATEGORY } from '../models/examination.model';
 import ExaminationTypeModel from '../models/examinationType.model';
 import ModelParserService from '../models/modelParser.service';
 import OrderModel from '../models/order.model';
 import SaleByPeriodModel from '../models/orderByPeriod.model';
-import ProductModel from '../models/product.model';
+import ProductModel, { PRODUCT_STOCK_TYPE } from '../models/product.model';
 import ProductTypeModel from '../models/productType.model';
 import ExaminationRepository from '../repositories/examination.repository';
 import ProductRepository from '../repositories/product.repository';
@@ -162,20 +161,28 @@ export const registerMysqlIPCHandlers = () => {
   ipcMain.handle('mysql-get-orders-with-items-by-customer-id', async (_event, customerId: number) : Promise<OrderModel[]> => {
     try {
       const [rows] = await query(`
-        SELECT o.*, oi.*,
+        SELECT
           p.*, pt.*, p_montura.*, p_lente_lentilla.*, p_generico.*,
           o.ID as ID,
           os.STATUS as ORDER_STATUS,
           o.FECHA_VENTA,
-          oi.PRECIO_VENTA
+          oi.PRECIO_VENTA,
+          oi.CANTIDAD
         FROM ${TABLE_NAME.order} o
-        RIGHT JOIN ${TABLE_NAME.order_status} os ON os.ID = o.ORDER_STATUS_ID
-        RIGHT JOIN ${TABLE_NAME.order_item} oi ON oi.ORDER_ID = o.ID
-        RIGHT JOIN ${TABLE_NAME.product} p ON p.ID = oi.PRODUCT_ID
-        RIGHT JOIN ${TABLE_NAME.product_type} pt ON pt.ID = p.PRODUCT_TYPE_ID
-        LEFT JOIN ${TABLE_NAME.product_montura} p_montura ON p_montura.product_id = p.id
-        LEFT JOIN ${TABLE_NAME.product_lente_lentilla} p_lente_lentilla ON p_lente_lentilla.product_id = p.id
-        LEFT JOIN ${TABLE_NAME.product_generico} p_generico ON p_generico.product_id = p.id
+        INNER JOIN ${TABLE_NAME.order_status} os
+            ON os.ID = o.ORDER_STATUS_ID
+        INNER JOIN ${TABLE_NAME.order_item} oi
+            ON oi.ORDER_ID = o.ID
+        INNER JOIN ${TABLE_NAME.product} p
+            ON p.ID = oi.PRODUCT_ID
+        INNER JOIN ${TABLE_NAME.product_type} pt
+            ON pt.ID = p.PRODUCT_TYPE_ID
+        LEFT JOIN ${TABLE_NAME.product_montura} p_montura
+            ON p_montura.product_id = p.ID
+        LEFT JOIN ${TABLE_NAME.product_lente_lentilla} p_lente_lentilla
+            ON p_lente_lentilla.product_id = p.ID
+        LEFT JOIN ${TABLE_NAME.product_generico} p_generico
+            ON p_generico.product_id = p.ID
         WHERE o.CUSTOMER_ID = ?
         ORDER BY o.FECHA_VENTA DESC`, [customerId]);
       return ModelParserService.parseOrdersModels(rows as any []);

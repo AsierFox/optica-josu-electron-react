@@ -3,7 +3,7 @@ import {
   CloseOutlined,
   PlusOutlined,
   RightOutlined,
-  ShoppingOutlined
+  ShoppingOutlined,
 } from '@ant-design/icons';
 import {
   Alert,
@@ -26,13 +26,11 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import * as XLSX from 'xlsx';
 import OrderModel from '../../../main/models/order.model';
-import ProductModel from '../../../main/models/product.model';
-import ProductTypeModel from '../../../main/models/productType.model';
-import {
-  NEW_ROW_ID_PREFIX,
+import ProductModel, {
   PRODUCT_STOCK_TYPE,
-  ROUTES,
-} from '../../app/constants';
+} from '../../../main/models/product.model';
+import ProductTypeModel from '../../../main/models/productType.model';
+import { NEW_ROW_ID_PREFIX, ROUTES } from '../../app/constants';
 import ProductStockTable from '../../components/ProductStockTable';
 import { TableFilterValueType } from '../../components/TableFilterValueType';
 import AdminLayout from '../../layouts/AdminLayout';

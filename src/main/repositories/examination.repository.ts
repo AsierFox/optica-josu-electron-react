@@ -1,4 +1,3 @@
-import { PRODUCT_STOCK_TYPE } from '../../renderer/app/constants';
 import { TABLE_NAME } from '../ipcHandlers/mysql';
 import ExaminationModel, { EXAMINATION_CATEGORY } from '../models/examination.model';
 import BaseRepository from './base.repository';

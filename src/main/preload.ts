@@ -1,13 +1,12 @@
 // Disable no-unused-vars, broken for spread args
 /* eslint no-unused-vars: off */
 import { contextBridge, ipcRenderer, IpcRendererEvent } from 'electron';
-import { PRODUCT_STOCK_TYPE } from '../renderer/app/constants';
 import CustomerModel from './models/customer.model';
 import ExaminationModel, { EXAMINATION_CATEGORY } from './models/examination.model';
 import ExaminationTypeModel from './models/examinationType.model';
 import OrderModel from './models/order.model';
 import OrderByPeriodModel from './models/orderByPeriod.model';
-import ProductModel from './models/product.model';
+import ProductModel, { PRODUCT_STOCK_TYPE } from './models/product.model';
 import ProductMonturaModel from './models/productMontura.model';
 import ProductTypeModel from './models/productType.model';
 

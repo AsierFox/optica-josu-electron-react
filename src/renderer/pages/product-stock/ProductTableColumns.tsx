@@ -6,9 +6,11 @@ import {
 } from '@ant-design/icons';
 import { Button, Popconfirm, Space } from 'antd';
 import dayjs from 'dayjs';
-import ProductModel from '../../../main/models/product.model';
+import ProductModel, {
+  PRODUCT_STOCK_TYPE,
+} from '../../../main/models/product.model';
 import ProductTypeModel from '../../../main/models/productType.model';
-import { PRODUCT_FIELD_NAMES, PRODUCT_STOCK_TYPE } from '../../app/constants';
+import { PRODUCT_FIELD_NAMES } from '../../app/constants';
 import util from '../../utils/util';
 
 const ProductTableColumns =

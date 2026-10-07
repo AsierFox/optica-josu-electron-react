@@ -8,8 +8,9 @@ import {
   MemoryRouter as Router,
   Routes,
 } from 'react-router-dom';
+import { PRODUCT_STOCK_TYPE } from '../main/models/product.model';
 import './App.css';
-import { PRODUCT_STOCK_TYPE, ROUTES } from './app/constants';
+import { ROUTES } from './app/constants';
 import { store } from './app/store';
 import CustomerManagerFormPage from './pages/customer-manager/CustomerManagerFormPage';
 import CustomerManagerPage from './pages/customer-manager/CustomerManagerPage';
