@@ -27,6 +27,7 @@ import jsPDF from 'jspdf';
 import React, { useRef } from 'react';
 import logoPresupuesto from '../../../../assets/logo-presupuesto.png';
 import AdminLayout from '../../layouts/AdminLayout';
+import utils from '../../utils/util';
 
 const { Text, Title } = Typography;
 const { Option } = Select;
@@ -300,6 +301,8 @@ const PresupuestoGeneratorPage: React.FC = () => {
                               min={0}
                               step={0.01}
                               addonAfter="€"
+                              formatter={utils.priceInputFormatter}
+                              parser={utils.priceInputParser}
                               style={{ width: '100%' }}
                             />
                           </Form.Item>

@@ -22,7 +22,6 @@ import {
   Modal,
   notification,
   Row,
-  Select,
   Spin,
   Tabs,
 } from 'antd';
@@ -37,8 +36,11 @@ import ExaminationLenteModel from '../../../main/models/examinationLente.model';
 import ExaminationLentillaModel from '../../../main/models/examinationLentilla.model';
 import ExaminationTypeModel from '../../../main/models/examinationType.model';
 import OrderModel from '../../../main/models/order.model';
+import OrderItemModel from '../../../main/models/orderItem.model';
+import OrderStatusModel from '../../../main/models/orderStatus.model';
 import ProductModel from '../../../main/models/product.model';
 import { NEW_ROW_ID_PREFIX, ROUTES } from '../../app/constants';
+import OrderFormSelector from '../../components/OrderFormSelector';
 import AdminLayout from '../../layouts/AdminLayout';
 import utils from '../../utils/util';
 import CustomerExaminationLenteForm from '../customer-examination/CustomerExaminationLenteForm';
@@ -62,82 +64,111 @@ const CustomerManagerFormPage: React.FC = () => {
   const [examinationTypes, setExaminationTypes] = useState<
     ExaminationTypeModel[]
   >([]);
-  const [allProductsForSale, setAllProductsForSale] = useState<ProductModel[]>(
-    [],
-  );
+  const [allOrderStatus, setAllOrderStatus] = useState<OrderStatusModel[]>([]);
+  const [allProductsForOrder, setAllProductsForOrder] = useState<
+    ProductModel[]
+  >([]);
   const [orders, setOrders] = useState<OrderModel[]>([]);
 
   const { customer_id: customerIdParam } = useParams<{ customer_id: string }>();
 
   const [isPurchaseModalOpen, setIsPurchaseModalOpen] =
     useState<boolean>(false);
-  const [editingSale, setEditingSale] = useState<OrderModel | null>(null);
+  const [editingOrder, setEditingOrder] = useState<OrderModel | null>(null);
 
   const navigate = useNavigate();
   const [customerForm] = Form.useForm();
-  const [purchaseForm] = Form.useForm();
+  const [orderForm] = Form.useForm();
 
-  const getExaminationTypes = useCallback(
-    async (productId?: number) => {
-      try {
-        const examinationTypesDDBB =
-          await window.electron.ipcMysql.getExaminationTypes();
+  const getExaminationTypes = useCallback(async () => {
+    try {
+      const examinationTypesDDBB =
+        await window.electron.ipcMysql.getExaminationTypes();
 
-        setExaminationTypes(examinationTypesDDBB);
-      } catch (error: any) {
-        api.error({
-          message: 'Error',
-          description: '¡No se pudo obtener los tipos de examen!',
-        });
-        setErrorMessage(
-          `No se pudo obtener los tipos de examen! ${error?.message || error}`,
-        );
-      } finally {
-        setLoading(false);
-      }
-    },
-    [api],
-  );
+      setExaminationTypes(examinationTypesDDBB);
+    } catch (error: any) {
+      api.error({
+        message: 'Error',
+        description: '¡No se pudo obtener los tipos de examen!',
+      });
+      setErrorMessage(
+        `No se pudo obtener los tipos de examen! ${error?.message || error}`,
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [api]);
 
-  const getProductsForSale = useCallback(
-    async (productId?: number) => {
-      try {
-        const allProductsForSaleDDBB =
-          await window.electron.ipcMysql.getAllProductsForSale(productId);
+  const getAllOrderStatus = useCallback(async () => {
+    try {
+      const allOrderStatusDDBB =
+        await window.electron.ipcMysql.getAllOrderStatus();
 
-        setAllProductsForSale(allProductsForSaleDDBB);
-      } catch (error: any) {
-        api.error({
-          message: 'Error',
-          description: '¡No se pudo obtener los productos en venta!',
-        });
-        setErrorMessage(
-          `No se pudo obtener los productos en venta! ${error?.message || error}`,
-        );
-      } finally {
-        setLoading(false);
-      }
-    },
-    [api],
-  );
+      setAllOrderStatus(allOrderStatusDDBB);
+    } catch (error: any) {
+      api.error({
+        message: 'Error',
+        description: '¡No se pudo obtener los estados de los pedidos!',
+      });
+      setErrorMessage(
+        `No se pudo obtener los estados de los pedidos! ${error?.message || error}`,
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [api]);
 
-  const openSaleModalOpen = async (sale?: OrderModel) => {
-    setEditingSale(sale ?? null);
+  const getAllProductsForOrder = useCallback(async () => {
+    try {
+      const allProductsForOrderDDBB =
+        await window.electron.ipcMysql.getAllProductsForOrder();
+
+      setAllProductsForOrder(allProductsForOrderDDBB);
+    } catch (error: any) {
+      api.error({
+        message: 'Error',
+        description: '¡No se pudo obtener los productos en venta!',
+      });
+      setErrorMessage(
+        `No se pudo obtener los productos en venta! ${error?.message || error}`,
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [api]);
+
+  const groupOrderItemsByOrderId: (orderId: number) => OrderModel = (
+    orderId: number,
+  ) =>
+    ({
+      ...(orders.find((order) => Number(order.id) === orderId) || null),
+      // Agrupamos los items del pedido por el id del pedido,
+      // ya que en la tabla antd lo gestionamos como una tabla plana de item por fila.
+      orderItems: orders
+        .filter((order) => Number(order.id) === orderId)
+        .flatMap((order) => order.orderItems),
+    }) as OrderModel;
+
+  const openOrderModalOpen = async (orderId?: number) => {
+    const order = orderId ? groupOrderItemsByOrderId(orderId) : null;
+
+    setEditingOrder(order ?? null);
 
     try {
-      // Actualizamos la lista de tipos y los productos en venta.
-      // Porque se puede crear una venta y ese producto ya no está disponible,
-      // o borrar una venta y ese producto ya vuelve a estar disponible.
-      await getExaminationTypes(Number(sale?.productId));
-      await getProductsForSale(Number(sale?.productId));
+      orderForm.resetFields();
 
-      purchaseForm.resetFields();
-
-      if (sale) {
-        purchaseForm.setFieldsValue({
-          fechaVenta: sale.fechaVenta ? dayjs(sale.fechaVenta) : dayjs(),
-          // Preseleccionamos el producto, en caso de edición
-          productId: sale.productId,
+      if (order) {
+        orderForm.setFieldsValue({
+          fechaVenta: order.fechaVenta ? dayjs(order.fechaVenta) : dayjs(),
+          status: order.statusId,
+          products:
+            order.orderItems && order.orderItems.length > 0
+              ? order.orderItems.map((item: any) => ({
+                  productId: item.productId,
+                  cantidad: item.cantidad,
+                  precioVenta: item.precioVenta,
+                }))
+              : [{ productId: undefined, cantidad: 1, precioVenta: 0 }],
         });
       }
 
@@ -145,10 +176,10 @@ const CustomerManagerFormPage: React.FC = () => {
     } catch (error: any) {
       api.error({
         message: 'Error',
-        description: '¡No se pudo eliminar la venta!',
+        description: '¡No se pudo abrir la ventana de venta!',
       });
       setErrorMessage(
-        `¡No se pudo eliminar la venta! ${error?.message || error}`,
+        `¡No se pudo abrir la ventana de venta! ${error?.message || error}`,
       );
     }
   };
@@ -370,7 +401,7 @@ const CustomerManagerFormPage: React.FC = () => {
     setLoading(false);
   };
 
-  const handleSaveSaleModal = async () => {
+  const handleSaveOrderModal = async () => {
     if (!customer) {
       api.error({
         message: 'Error',
@@ -381,27 +412,42 @@ const CustomerManagerFormPage: React.FC = () => {
 
     setLoading(true);
     try {
-      await purchaseForm.validateFields();
+      const formValues = await orderForm.validateFields();
 
-      const formValues = await purchaseForm.validateFields();
+      const orderItems = formValues.products.map(
+        (product: any) =>
+          new OrderItemModel({
+            PRODUCT_ID: product.productId,
+            CANTIDAD: product.cantidad,
+            PRECIO_VENTA: product.precioVenta,
+          }),
+      );
 
-      if (editingSale) {
-        await window.electron.ipcMysql.updateSale({
-          ...editingSale,
-          fechaVenta: formValues.fechaVenta.format('YYYY-MM-DD'),
-          productId: formValues.productId,
-        });
+      if (editingOrder) {
+        const updatedOrder = new OrderModel(
+          {
+            ID: editingOrder.id,
+            CUSTOMER_ID: parseInt(customer.id, 10),
+            ORDER_STATUS_ID: formValues.status,
+            FECHA_VENTA: formValues.fechaVenta.format('YYYY-MM-DD'),
+          },
+          orderItems,
+        );
+
+        await window.electron.ipcMysql.updateOrder(updatedOrder);
       } else {
-        const newSale = new OrderModel({
-          CUSTOMER_ID: parseInt(customer.id, 10),
-          PRODUCT_ID: formValues.productId,
-          PRECIO_VENTA: formValues.precioVenta,
-          FECHA_VENTA: formValues.fechaVenta.format('YYYY-MM-DD'),
-        });
-        await window.electron.ipcMysql.createSale(newSale);
+        const newOrder = new OrderModel(
+          {
+            CUSTOMER_ID: parseInt(customer.id, 10),
+            ORDER_STATUS_ID: formValues.status,
+            FECHA_VENTA: formValues.fechaVenta.format('YYYY-MM-DD'),
+          },
+          orderItems,
+        );
+        await window.electron.ipcMysql.createOrder(newOrder);
       }
 
-      // Recargamos la lista de compras del cliente para reflejar la venta creada/editada con el producto asociado
+      // Recargamos los pedidos del cliente
       const customerOrdersDDBB =
         await window.electron.ipcMysql.getOrdersWithItemsByCustomerId(
           parseInt(customer.id, 10),
@@ -412,20 +458,20 @@ const CustomerManagerFormPage: React.FC = () => {
 
       api.success({
         message: 'Éxito',
-        description: '¡Venta registrada correctamente!',
+        description: `¡Pedido ${editingOrder ? 'actualizado' : 'registrado'} correctamente!`,
       });
 
-      purchaseForm.resetFields();
+      orderForm.resetFields();
     } catch (error: any) {
       if (error && error?.errorFields) {
         api.warning({
           message: 'Atención',
           description:
-            'Por favor, completa todos los campos requeridos antes de guardar la venta.',
+            'Por favor, completa todos los campos requeridos antes de guardar el pedido.',
         });
         return;
       }
-      const errorMsg = `Error de conexión con base de datos: ${error?.message || error}`;
+      const errorMsg = `Error al guardar el pedido: ${error?.message || error}`;
       api.error({
         message: errorMsg,
       });
@@ -434,31 +480,24 @@ const CustomerManagerFormPage: React.FC = () => {
     }
   };
 
-  const handleEditCustomerOrderHistoryTable = (sale: OrderModel) => {
-    openSaleModalOpen(sale);
-  };
-
-  const handleDeleteCustomerOrderHistoryTable = async (sale: OrderModel) => {
+  const handleDeleteCustomerOrderHistoryTable = async (orderId: number) => {
     try {
-      const saleId = Number(sale.id);
-      await window.electron.ipcMysql.deleteSale(saleId);
+      await window.electron.ipcMysql.deleteOrder(orderId);
 
-      setOrders((prevPurchases: OrderModel[]) =>
-        prevPurchases.filter(
-          (purchase: OrderModel) => Number(purchase.id) !== saleId,
-        ),
+      setOrders((prevOrders: OrderModel[]) =>
+        prevOrders.filter((order: OrderModel) => Number(order.id) !== orderId),
       );
 
       api.success({
-        message: 'Venta del Cliente Eliminada!',
+        message: 'Pedido del cliente eliminado!',
       });
     } catch (error: any) {
       api.error({
         message: 'Error',
-        description: '¡No se pudo eliminar la venta!',
+        description: '¡No se pudo eliminar el pedido!',
       });
       setErrorMessage(
-        `¡No se pudo eliminar la venta! ${error?.message || error}`,
+        `¡No se pudo eliminar el pedido! ${error?.message || error}`,
       );
     }
   };
@@ -538,7 +577,6 @@ const CustomerManagerFormPage: React.FC = () => {
           );
 
         setOrders(customerOrdersDDBB);
-        console.log(customerOrdersDDBB);
       } catch (error: any) {
         api.error({
           message: 'Error',
@@ -577,9 +615,18 @@ const CustomerManagerFormPage: React.FC = () => {
     }
 
     getExaminationTypes();
+    getAllOrderStatus();
+    getAllProductsForOrder();
 
     setLoading(false);
-  }, [api, customerIdParam, customerForm, getExaminationTypes]);
+  }, [
+    api,
+    customerIdParam,
+    customerForm,
+    getExaminationTypes,
+    getAllOrderStatus,
+    getAllProductsForOrder,
+  ]);
 
   return (
     <AdminLayout>
@@ -894,18 +941,20 @@ const CustomerManagerFormPage: React.FC = () => {
                               color: '#13c2c2',
                               fontWeight: 500,
                             }}
-                            onClick={() => openSaleModalOpen()}
+                            onClick={() => openOrderModalOpen()}
                           >
                             Nuevo Pedido
                           </Button>
 
                           <Modal
-                            title={`${editingSale ? 'Editar' : 'Nueva'} Venta`}
+                            title={`${editingOrder ? 'Editar' : 'Nuevo'} Pedido`}
                             open={isPurchaseModalOpen}
-                            onOk={() => handleSaveSaleModal()}
+                            onOk={() => handleSaveOrderModal()}
                             onCancel={() => setIsPurchaseModalOpen(false)}
                             okText="Guardar"
                             cancelText="Cancelar"
+                            width="auto"
+                            style={{ maxWidth: '60vw' }}
                             okButtonProps={{
                               style: {
                                 backgroundColor: '#13c2c2',
@@ -913,66 +962,25 @@ const CustomerManagerFormPage: React.FC = () => {
                               },
                             }}
                           >
-                            <p>Introduce los datos del nuevo pedido.</p>
                             <Form
-                              form={purchaseForm}
+                              form={orderForm}
                               layout="vertical"
                               initialValues={{
-                                fechaVenta: dayjs(), // Por defecto, mostar fecha de hoy
+                                fechaVenta: dayjs(),
+                                products: [
+                                  {
+                                    cantidad: 1,
+                                    precioVenta: 0,
+                                  },
+                                ],
                               }}
                             >
-                              <Form.Item
-                                name="fechaVenta"
-                                label="Fecha de Venta"
-                                rules={[
-                                  {
-                                    required: true,
-                                    message: 'Por favor, selecciona la fecha',
-                                  },
-                                ]}
-                              >
-                                <DatePicker
-                                  style={{ width: '100%' }}
-                                  format="DD/MM/YYYY"
-                                />
-                              </Form.Item>
-
-                              <Form.Item
-                                name="productId"
-                                label="Buscar Producto por Referencia o Modelo"
-                                style={{ marginBottom: 0 }}
-                                rules={[
-                                  {
-                                    required: true,
-                                    message: 'Selecciona un producto',
-                                  },
-                                ]}
-                              >
-                                <Select
-                                  showSearch
-                                  placeholder="Escribe el nombre o código del producto..."
-                                  optionFilterProp="children"
-                                  style={{ width: '100%' }}
-                                  filterOption={(input, option) =>
-                                    (option?.label ?? '')
-                                      .toUpperCase()
-                                      .includes(input.toUpperCase())
-                                  }
-                                  filterSort={(optionA, optionB) =>
-                                    (optionA?.label ?? '')
-                                      .toUpperCase()
-                                      .localeCompare(
-                                        (optionB?.label ?? '').toUpperCase(),
-                                      )
-                                  }
-                                  options={allProductsForSale.map(
-                                    (product) => ({
-                                      value: product.id,
-                                      label: `${product.referencia} - ${product.modelo ?? 'Sin Modelo Definido'} - ${product.precioVenta ? `${product.precioVenta} €` : 'Sin Precio Venta'}`,
-                                    }),
-                                  )}
-                                />
-                              </Form.Item>
+                              <p>Introduce los datos del nuevo pedido.</p>
+                              <OrderFormSelector
+                                orderForm={orderForm}
+                                allOrderStatus={allOrderStatus}
+                                allProductsForOrder={allProductsForOrder}
+                              />
                             </Form>
                           </Modal>
                         </div>
@@ -980,8 +988,10 @@ const CustomerManagerFormPage: React.FC = () => {
                         {orders.length > 0 ? (
                           <CustomerOrderHistoryTable
                             orders={orders}
-                            onEdit={handleEditCustomerOrderHistoryTable}
-                            onDelete={handleDeleteCustomerOrderHistoryTable}
+                            onEditOrder={openOrderModalOpen}
+                            onDeleteOrder={
+                              handleDeleteCustomerOrderHistoryTable
+                            }
                           />
                         ) : (
                           <p

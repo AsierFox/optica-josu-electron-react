@@ -9,6 +9,7 @@ import ExaminationTypeModel from './examinationType.model';
 import OrderModel from './order.model';
 import OrderByPeriodModel from './orderByPeriod.model';
 import OrderItemModel from './orderItem.model';
+import OrderStatusModel from './orderStatus.model';
 import ProductModel from './product.model';
 import ProductGenericoModel from './productGenerico.model';
 import ProductLenteLentillaModel from './productLenteLentilla.model';
@@ -47,6 +48,10 @@ export default class ModelParserService {
 
   static parseExaminationTypes(rows: any[]): ExaminationTypeModel[] {
     return rows.map(row => new ExaminationTypeModel(row));
+  }
+
+  static parseOrderStatusModels(rows: any[]): OrderStatusModel[] {
+    return rows.map(row => new OrderStatusModel(row));
   }
 
   static parseOrdersModels(rows: any[]): OrderModel[] {

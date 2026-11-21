@@ -6,6 +6,7 @@ import ExaminationTypeModel from '../models/examinationType.model';
 import ModelParserService from '../models/modelParser.service';
 import OrderModel from '../models/order.model';
 import SaleByPeriodModel from '../models/orderByPeriod.model';
+import OrderStatusModel from '../models/orderStatus.model';
 import ProductModel, { PRODUCT_STOCK_TYPE } from '../models/product.model';
 import ProductTypeModel from '../models/productType.model';
 import ExaminationRepository from '../repositories/examination.repository';
@@ -96,20 +97,12 @@ export const registerMysqlIPCHandlers = () => {
     }
   });
 
-  ipcMain.handle('mysql-get-all-products-for-sale', async (_event, productId?: number) : Promise<ProductModel[]> => {
+  ipcMain.handle('mysql-get-all-products-for-order', async (_event) : Promise<ProductModel[]> => {
     try {
-      const [rows] = await query(`
-        SELECT *
-        FROM ${TABLE_NAME.product}
-        WHERE ID NOT IN (
-            SELECT PRODUCT_ID
-            FROM ${TABLE_NAME.order}
-          )
-          OR ID = ?`,
-        [
-          productId ?? null
-        ]);
-      return ModelParserService.parseProductModels(rows as any []);
+      const productRepository = new ProductRepository();
+      const queryString = productRepository.getQueryAllProducts();
+      const [rows] = await query(queryString);
+      return ModelParserService.parseProductsModels(rows as any []);
     } catch (error) {
       console.error('Database query error:', error);
       throw new Error('Database query failed');
@@ -164,8 +157,10 @@ export const registerMysqlIPCHandlers = () => {
         SELECT
           p.*, pt.*, p_montura.*, p_lente_lentilla.*, p_generico.*,
           o.ID as ID,
+          os.ID as ORDER_STATUS_ID,
           os.STATUS as ORDER_STATUS,
           o.FECHA_VENTA,
+          oi.PRODUCT_ID,
           oi.PRECIO_VENTA,
           oi.CANTIDAD
         FROM ${TABLE_NAME.order} o
@@ -210,7 +205,7 @@ export const registerMysqlIPCHandlers = () => {
     }
   });
 
-  ipcMain.handle('mysql-get-sales-by-year-month', async (_event) : Promise<SaleByPeriodModel[]> => {
+  ipcMain.handle('mysql-get-orders-by-year-month', async (_event) : Promise<SaleByPeriodModel[]> => {
     try {
       const [rows] = await query(`
         SELECT
@@ -219,6 +214,16 @@ export const registerMysqlIPCHandlers = () => {
         FROM ${TABLE_NAME.order}
         GROUP BY YEAR(FECHA_VENTA), MONTH(FECHA_VENTA);`);
       return ModelParserService.parseSaleByPeriodModel(rows as any []);
+    } catch (error) {
+      console.error('Database query error:', error);
+      throw new Error('Database query failed');
+    }
+  });
+
+  ipcMain.handle('mysql-get-all-order-status', async (_event) : Promise<OrderStatusModel[]> => {
+    try {
+      const [rows] = await query(`SELECT * FROM ${TABLE_NAME.order_status}`);
+      return ModelParserService.parseOrderStatusModels(rows as any []);
     } catch (error) {
       console.error('Database query error:', error);
       throw new Error('Database query failed');
@@ -317,25 +322,43 @@ export const registerMysqlIPCHandlers = () => {
     }
   });
 
-  ipcMain.handle('mysql-create-sale', async (_event, sale: OrderModel) : Promise<number> => {
+  ipcMain.handle('mysql-create-order', async (_event, order: OrderModel) : Promise<number> => {
     try {
-      const sql = `INSERT INTO ${TABLE_NAME.order}
-        (PRODUCT_ID, CUSTOMER_ID, FECHA_VENTA)
-        VALUES (
-          ?,
-          ?,
-          ?
-        )`;
+      return await transaction(async (connection) => {
+        const sql = `INSERT INTO ${TABLE_NAME.order}
+          (ORDER_STATUS_ID, CUSTOMER_ID, FECHA_VENTA)
+          VALUES (
+            ?,
+            ?,
+            ?
+          )`;
 
-      const values = [
-        sale.productId,
-        sale.customerId,
-        sale.fechaVenta,
-      ];
+        const values = [
+          order.statusId,
+          order.customerId,
+          order.fechaVenta,
+        ];
 
-      const [result] = await query(sql, values);
-      // @ts-ignore - MySQL insert result contains insertId
-      return result.insertId;
+        const [result] = await connection.execute(sql, values);
+
+        const orderItemsSql = `INSERT INTO ${TABLE_NAME.order_item}
+          (ORDER_ID, PRODUCT_ID, CANTIDAD, PRECIO_VENTA)
+          VALUES ${order.orderItems.map(() => '(?, ?, ?, ?)').join(', ')}`;
+
+        // Aplanamos el array con .flat() para que reciba [val1, val2, val3, val4, val5...]
+        const orderItemsValues = order.orderItems.flatMap((item) => ([
+          // @ts-ignore - MySQL insert result contains insertId
+          result.insertId,
+          item.productId,
+          item.cantidad,
+          item.precioVenta,
+        ]));
+
+        await connection.execute(orderItemsSql, orderItemsValues);
+
+        // @ts-ignore - MySQL insert result contains insertId
+        return result.insertId;
+      });
     } catch (error) {
       console.error('Database query error:', error);
       throw new Error('Database query failed');
@@ -453,25 +476,41 @@ export const registerMysqlIPCHandlers = () => {
     }
   });
 
-  ipcMain.handle('mysql-update-sale', async (_event, sale: OrderModel) : Promise<void> => {
+  ipcMain.handle('mysql-update-order', async (_event, order: OrderModel) : Promise<void> => {
     try {
-      const sql = `UPDATE ${TABLE_NAME.order}
-        SET
-          PRODUCT_ID = ?,
-          CUSTOMER_ID = ?,
-          FECHA_VENTA = ?
-        WHERE ID = ?`;
+      await transaction(async (connection) => {
+        const updateOrderSql = `UPDATE ${TABLE_NAME.order}
+          SET
+            ORDER_STATUS_ID = ?,
+            CUSTOMER_ID = ?,
+            FECHA_VENTA = ?
+          WHERE ID = ?`;
 
-      const values = [
-        sale.productId,
-        sale.customerId,
-        sale.fechaVenta,
-        sale.id
-      ];
+        const values = [
+          order.statusId,
+          order.customerId,
+          order.fechaVenta,
+          order.id
+        ];
 
-      const [rows] = await query(sql, values);
-      // @ts-ignore - MySQL insert result contains insertId
-      return rows;
+        await connection.execute(updateOrderSql, values);
+
+        await connection.execute(`DELETE FROM ${TABLE_NAME.order_item} WHERE ORDER_ID = ?`, [order.id]);
+
+        const orderItemsSql = `INSERT INTO ${TABLE_NAME.order_item}
+          (ORDER_ID, PRODUCT_ID, CANTIDAD, PRECIO_VENTA)
+          VALUES ${order.orderItems.map(() => '(?, ?, ?, ?)').join(', ')}`;
+
+        // Aplanamos el array con .flat() para que reciba [val1, val2, val3, val4, val5...]
+        const orderItemsValues = order.orderItems.flatMap((item) => ([
+          order.id,
+          item.productId,
+          item.cantidad,
+          item.precioVenta,
+        ]));
+
+        await connection.execute(orderItemsSql, orderItemsValues);
+      });
     } catch (error) {
       console.error('Database query error:', error);
       throw new Error('Database query failed');
@@ -518,15 +557,16 @@ export const registerMysqlIPCHandlers = () => {
     }
   });
 
-  ipcMain.handle('mysql-delete-sale', async (_event, saleId: number) : Promise<void> => {
-    try {
-      const [rows] = await query(`DELETE FROM ${TABLE_NAME.order} WHERE ID = ${saleId}`);
-      // @ts-ignore - MySQL delete result contains affectedRows
-      return rows;
-    } catch (error) {
-      console.error('Database query error:', error);
-      throw new Error('Database query failed');
-    }
+  ipcMain.handle('mysql-delete-order', async (_event, orderId: number) : Promise<void> => {
+    await transaction(async (connection) => {
+      try {
+        await connection.execute(`DELETE FROM ${TABLE_NAME.order_item} WHERE ORDER_ID = ?`, [orderId]);
+        await connection.execute(`DELETE FROM ${TABLE_NAME.order} WHERE ID = ?`, [orderId]);
+      } catch (error) {
+        console.error('Database query error:', error);
+        throw new Error('Database query failed');
+      }
+    });
   });
 
 };

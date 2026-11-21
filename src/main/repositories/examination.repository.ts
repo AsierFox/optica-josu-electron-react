@@ -69,7 +69,7 @@ export default class ExaminationRepository extends BaseRepository {
         insertQuery += `${TABLE_NAME.examination_lente}
           (EXAMINATION_ID, OD_ESFERA, OD_CILINDRO, OD_EJE, OD_ADD, OD_AV, OD_VP, OD_VL, OD_QUERATOMETRIA,
             OI_ESFERA, OI_CILINDRO, OI_EJE, OI_ADD, OI_AV, OI_VP, OI_VL, OI_QUERATOMETRIA, DIP_CERCA, DIP_LEJOS)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
         break;
       case EXAMINATION_CATEGORY.LENTILLA:
         insertQuery += `${TABLE_NAME.examination_lentilla}

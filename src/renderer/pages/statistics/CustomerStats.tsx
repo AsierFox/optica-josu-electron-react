@@ -96,7 +96,7 @@ const CustomerStats: React.FC<Props> = ({ customers }) => {
 
     const getSalesStats = async () => {
       // const salesByPeriodDDBB =
-      //   await window.electron.ipcMysql.getSalesByYearAndMonth();
+      //   await window.electron.ipcMysql.getOrdersByYearAndMonth();
       setSalesByPeriod([]);
     };
 

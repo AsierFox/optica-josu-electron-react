@@ -14,7 +14,7 @@ export default class OrderItemModel extends BaseModel {
     this.id = row.ID;
 
     this.productId = row.PRODUCT_ID;
-    this.productId = row.PRODUCT;
+    this.product = row.PRODUCT;
     this.precioVenta = row.PRECIO_VENTA;
     this.cantidad = row.CANTIDAD;
   }

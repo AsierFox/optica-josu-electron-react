@@ -6,6 +6,7 @@ import ExaminationModel, { EXAMINATION_CATEGORY } from './models/examination.mod
 import ExaminationTypeModel from './models/examinationType.model';
 import OrderModel from './models/order.model';
 import OrderByPeriodModel from './models/orderByPeriod.model';
+import OrderStatusModel from './models/orderStatus.model';
 import ProductModel, { PRODUCT_STOCK_TYPE } from './models/product.model';
 import ProductMonturaModel from './models/productMontura.model';
 import ProductTypeModel from './models/productType.model';
@@ -27,7 +28,7 @@ const electronHandler = {
     // PRODUCT MONTURAS
     getAllProducts: (): Promise<ProductMonturaModel[]> => ipcRenderer.invoke('mysql-get-all-products'),
     getProductsCheckingOrders: (type: PRODUCT_STOCK_TYPE): Promise<ProductModel[]> => ipcRenderer.invoke('mysql-get-products-checking-orders-exists', type),
-    getAllProductsForSale: (productId?: number): Promise<ProductMonturaModel[]> => ipcRenderer.invoke('mysql-get-all-products-for-sale', productId),
+    getAllProductsForOrder: (): Promise<ProductMonturaModel[]> => ipcRenderer.invoke('mysql-get-all-products-for-order'),
     getProductTypes: (): Promise<ProductTypeModel[]> => ipcRenderer.invoke('mysql-get-product-types'),
 
     createProduct: (type: PRODUCT_STOCK_TYPE, product: ProductMonturaModel): Promise<number> => ipcRenderer.invoke('mysql-create-product', type, product),
@@ -45,11 +46,12 @@ const electronHandler = {
     // ORDER
     getOrdersWithItemsByCustomerId: (customerId: number): Promise<OrderModel[]> => ipcRenderer.invoke('mysql-get-orders-with-items-by-customer-id', customerId),
     getOrdersByProductId: (productId: number): Promise<OrderModel[]> => ipcRenderer.invoke('mysql-get-orders-by-product-id', productId),
-    getSalesByYearAndMonth: (): Promise<OrderByPeriodModel[]> => ipcRenderer.invoke('mysql-get-sales-by-year-month'),
+    getOrdersByYearAndMonth: (): Promise<OrderByPeriodModel[]> => ipcRenderer.invoke('mysql-get-orders-by-year-month'),
+    getAllOrderStatus: (): Promise<OrderStatusModel[]> => ipcRenderer.invoke('mysql-get-all-order-status'),
 
-    createSale: (sale: OrderModel): Promise<number> => ipcRenderer.invoke('mysql-create-sale', sale),
-    updateSale: (sale: OrderModel): Promise<void> => ipcRenderer.invoke('mysql-update-sale', sale),
-    deleteSale: (saleId: number): Promise<void> => ipcRenderer.invoke('mysql-delete-sale', saleId),
+    createOrder: (order: OrderModel): Promise<number> => ipcRenderer.invoke('mysql-create-order', order),
+    updateOrder: (order: OrderModel): Promise<void> => ipcRenderer.invoke('mysql-update-order', order),
+    deleteOrder: (orderId: number): Promise<void> => ipcRenderer.invoke('mysql-delete-order', orderId),
   },
   ipcRenderer: {
     sendMessage(channel: Channels, ...args: unknown[]) {
